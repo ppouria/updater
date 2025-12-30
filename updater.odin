@@ -89,7 +89,7 @@ mv :: proc(src, dst: string) -> os.Error {
             return err
         }
         if ODIN_OS == .Linux {
-            os2.chmod(dst, 0o755)
+            os2.chmod(dst, os2.perm(0o755))
         }
     }
     return nil
