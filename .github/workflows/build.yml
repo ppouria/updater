@@ -16,12 +16,17 @@ jobs:
           - os: ubuntu-24.04-arm
             asset_name: updater-linux-arm64
     runs-on: ${{matrix.os}}
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: laytan/setup-odin@v2
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
-      
-      - uses: actions/checkout@v5
+          # Last release with core:os/os2 (dev-2026-03 folded it into core:os); it built V2025.12.30.
+          release: dev-2025-12a
+
+      - uses: actions/checkout@v7.0.1
 
       - name: Set variables
         run: |
@@ -35,7 +40,28 @@ jobs:
           pushd tinyfiledialogs
           ./build.sh
           popd
-          odin build updater.odin -file -o:speed
+          odin build updater.odin -file -o:speed -extra-linker-flags:"-static" 2>&1 | tee "$RUNNER_TEMP/link.log"
+          # glibc tags NSS and dlopen entry points with this ld warning; those need glibc's .so files at runtime.
+          if grep -F 'in statically linked applications requires at runtime' "$RUNNER_TEMP/link.log"; then
+            echo "::error::updater pulls in glibc NSS/dlopen code, which is unsafe in a static binary"
+            exit 1
+          fi
+
+      - name: Check glibc floor
+        run: |
+          file updater
+          tags=$(readelf -V -W updater | { grep -oE 'GLIBC_[A-Za-z0-9_.]+' || true; } | sort -u)
+          max=$(grep -E '^GLIBC_[0-9.]+$' <<< "$tags" | sort -V | tail -n1 || true)
+          echo "Highest needed GLIBC version: ${max:-none}"
+          other=$(grep -vE '^(GLIBC_[0-9.]+)?$' <<< "$tags" || true)
+          if [ -n "$other" ]; then
+            echo "::error::updater needs non-numbered glibc versions: $other"
+            exit 1
+          fi
+          if [ -n "$max" ] && [ "$(printf '%s\n' GLIBC_2.28 "$max" | sort -V | tail -n1)" != GLIBC_2.28 ]; then
+            echo "::error::updater needs $max, above the GLIBC_2.28 floor"
+            exit 1
+          fi
 
       - name: Release
         uses: svenstaro/upload-release-action@master
