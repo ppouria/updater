@@ -13,30 +13,30 @@ Updater :: proc() {
         if ODIN_OS == .Linux {
             os2.remove_all("./usr")
         }
-        os2.remove_all("./Throne_update")
+        os2.remove_all("./RebConnect_update")
     }
 
     // find update package
     update_package_path: string
-    if os.exists("./Throne.zip") {
-        update_package_path = "./Throne.zip"
+    if os.exists("./RebConnect.zip") {
+        update_package_path = "./RebConnect.zip"
     } else {
-        tfd.messageBox("Throne Updater", "No update", "ok", "error", 0)
+        tfd.messageBox("RebConnect Updater", "No update", "ok", "error", 0)
         os.exit(1)
     }
     fmt.println("updating from", update_package_path)
 
     dir, err := os2.getwd(context.temp_allocator)
     if err != nil {
-        tfd.messageBox("Throne Updater", cstring(raw_data(fmt.tprintf("Failed to get working directory: %v", err))), "ok", "error", 0)
+        tfd.messageBox("RebConnect Updater", cstring(raw_data(fmt.tprintf("Failed to get working directory: %v", err))), "ok", "error", 0)
         os.exit(1)
     }
 
     // extract update package
     if strings.has_suffix(update_package_path, ".zip") {
         pre_cleanup()
-        if !unpack(update_package_path, "Throne_update") {
-            tfd.messageBox("Throne Updater", "Failed to extract zip", "ok", "error", 0)
+        if !unpack(update_package_path, "RebConnect_update") {
+            tfd.messageBox("RebConnect Updater", "Failed to extract zip", "ok", "error", 0)
             os.exit(1)
         }
     }
@@ -46,18 +46,18 @@ Updater :: proc() {
     remove_all("./*.dmp")
 
     // update move
-    if !os.exists("./Throne_update/Throne") {
-    	tfd.messageBox("Throne Updater", "Throne_update/Throne does not exist", "ok", "error", 0)
+    if !os.exists("./RebConnect_update/RebConnect") {
+    	tfd.messageBox("RebConnect Updater", "RebConnect_update/RebConnect does not exist", "ok", "error", 0)
     	os.exit(1)
     }
-    err_mv := mv("./Throne_update/Throne", "./")
+    err_mv := mv("./RebConnect_update/RebConnect", "./")
     if err_mv != nil {
-        tfd.messageBox("Throne Updater", cstring(raw_data(fmt.tprintf("Update failed. Please close the running instance and run the updater again.\nError: %v", err_mv))), "ok", "error", 0)
+        tfd.messageBox("RebConnect Updater", cstring(raw_data(fmt.tprintf("Update failed. Please close the running instance and run the updater again.\nError: %v", err_mv))), "ok", "error", 0)
         os.exit(1)
     }
 
-    os2.remove_all("./Throne.zip")
-    os2.remove_all("./Throne_update")
+    os2.remove_all("./RebConnect.zip")
+    os2.remove_all("./RebConnect_update")
 }
 
 mv :: proc(src, dst: string) -> os.Error {
@@ -147,9 +147,9 @@ unpack :: proc(src, dst: string) -> bool {
 main :: proc() {
     Updater()
     if ODIN_OS == .Windows {
-        _, _ = os2.process_start({command = {"./Throne.exe"},})
+        _, _ = os2.process_start({command = {"./RebConnect.exe"},})
     } else {
-        _, _ = os2.process_start({command = {"./Throne"},})
+        _, _ = os2.process_start({command = {"./RebConnect"},})
     }
 
 }
