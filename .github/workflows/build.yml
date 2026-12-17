@@ -71,3 +71,58 @@ jobs:
           file: updater
           asset_name: ${{ matrix.asset_name }}
           overwrite: true
+
+  build-windows:
+    name: Publish for windows-${{ matrix.arch }}
+    permissions:
+      contents: write
+    strategy:
+      matrix:
+        include:
+          - arch: x64
+            odin_target: windows_amd64
+            asset_name: updater-windows-x64.exe
+          - arch: x86
+            odin_target: windows_i386
+            asset_name: updater-windows-x86.exe
+    runs-on: windows-2022
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: laytan/setup-odin@v2
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          # Last release with core:os/os2 (dev-2026-03 folded it into core:os); it built V2025.12.30.
+          release: dev-2025-12a
+
+      - uses: actions/checkout@v7.0.1
+
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: ${{ matrix.arch }}
+
+      - name: Set variables
+        run: echo "TAG_NAME=V$(date +%Y.%m.%d)" >> $GITHUB_ENV
+
+      - name: Build updater
+        run: |
+          mkdir -p miniz/lib tinyfiledialogs/windows
+          pushd miniz/src
+          cl -nologo -MT -TC -O2 -c lib.c
+          lib -nologo lib.obj -out:../lib/miniz.lib
+          popd
+          pushd tinyfiledialogs
+          cl -nologo -c tinyfiledialogs.c -Fo:tinyfiledialogs.obj
+          lib -nologo -OUT:windows/tinyfiledialogs.lib tinyfiledialogs.obj
+          popd
+          odin build updater.odin -file -o:speed -target:${{ matrix.odin_target }} -subsystem:windows -out:updater.exe
+
+      - name: Release
+        uses: svenstaro/upload-release-action@master
+        with:
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          tag: ${{ env.TAG_NAME }}
+          file: updater.exe
+          asset_name: ${{ matrix.asset_name }}
+          overwrite: true
