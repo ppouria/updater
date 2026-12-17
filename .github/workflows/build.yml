@@ -116,7 +116,7 @@ jobs:
           cl -nologo -c tinyfiledialogs.c -Fo:tinyfiledialogs.obj
           lib -nologo -OUT:windows/tinyfiledialogs.lib tinyfiledialogs.obj
           popd
-          odin build updater.odin -file -o:speed -target:${{ matrix.odin_target }} -subsystem:windows -out:updater.exe
+          odin build updater.odin -file -o:speed -target:${{ matrix.odin_target }} -subsystem:windows ${{ matrix.arch == 'x86' && '-extra-linker-flags:/ENTRY:mainCRTStartup' || '' }} -out:updater.exe
 
       - name: Release
         uses: svenstaro/upload-release-action@master
